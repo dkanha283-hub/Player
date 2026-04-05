@@ -1,54 +1,81 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="UTF-8">
   <title>FocusedTube Player</title>
-  <script src="https://www.youtube.com/iframe_api"></script>
+
   <style>
     :root{
       --bg:#0f0f0f;
       --panel:#181818;
-      --card:#222;
-      --text:#fff;
-      --muted:#aaa;
-      --accent:#ff0000;
-      --border:#2e2e2e;
+      --panel2:#202020;
+      --card:#262626;
+      --text:#ffffff;
+      --muted:#a8a8a8;
+      --border:#333333;
+      --accent:#ff2d2d;
+      --shadow:0 18px 40px rgba(0,0,0,.45);
+    }
+
+    body.light{
+      --bg:#f5f5f5;
+      --panel:#ffffff;
+      --panel2:#f0f0f0;
+      --card:#ffffff;
+      --text:#111111;
+      --muted:#666666;
+      --border:#dddddd;
+      --accent:#ff2d2d;
+      --shadow:0 18px 40px rgba(0,0,0,.12);
     }
 
     *{box-sizing:border-box}
-    body{
+    html,body{
       margin:0;
+      height:100%;
       background:var(--bg);
       color:var(--text);
       font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      overflow:hidden;
+    }
+
+    button,select,input{
+      font:inherit;
     }
 
     .topbar{
-      position:sticky;
-      top:0;
-      z-index:20;
+      height:56px;
       display:flex;
       align-items:center;
       justify-content:space-between;
       gap:10px;
-      padding:10px;
+      padding:8px 10px;
       background:var(--panel);
       border-bottom:1px solid var(--border);
+      position:sticky;
+      top:0;
+      z-index:20;
     }
 
-    .back{
-      padding:10px 12px;
-      border-radius:10px;
-      background:#202020;
+    .back-btn{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      padding:8px 12px;
+      border-radius:12px;
+      background:var(--panel2);
       border:1px solid var(--border);
       cursor:pointer;
       user-select:none;
       white-space:nowrap;
+      color:var(--text);
     }
 
     .title-box{
       min-width:0;
       flex:1;
+      padding:0 4px;
     }
 
     .title{
@@ -69,14 +96,20 @@
     }
 
     .main{
-      display:grid;
-      grid-template-columns:minmax(0,2fr) minmax(280px,1fr);
-      gap:14px;
+      height:calc(100vh - 56px);
+      overflow:auto;
       padding:14px;
     }
 
-    @media (max-width: 900px){
-      .main{
+    .layout{
+      display:grid;
+      grid-template-columns:minmax(0,2fr) minmax(290px,1fr);
+      gap:14px;
+      align-items:start;
+    }
+
+    @media (max-width: 920px){
+      .layout{
         grid-template-columns:1fr;
       }
     }
@@ -84,9 +117,10 @@
     .player-wrap{
       background:#000;
       border:1px solid var(--border);
-      border-radius:16px;
+      border-radius:18px;
       overflow:hidden;
       position:relative;
+      box-shadow:var(--shadow);
     }
 
     #player{
@@ -101,27 +135,51 @@
       bottom:0;
       width:40%;
       z-index:5;
+      touch-action:manipulation;
     }
 
     .tap-left{ left:0; }
     .tap-right{ right:0; }
+
+    .tap-badge{
+      position:absolute;
+      top:50%;
+      transform:translateY(-50%);
+      padding:10px 12px;
+      border-radius:999px;
+      background:rgba(0,0,0,.65);
+      color:#fff;
+      font-size:13px;
+      font-weight:700;
+      opacity:0;
+      pointer-events:none;
+      transition:.2s ease;
+      z-index:6;
+    }
+
+    .tap-badge.show{
+      opacity:1;
+    }
+
+    .badge-left{ left:16px; }
+    .badge-right{ right:16px; }
 
     .controls{
       display:flex;
       flex-wrap:wrap;
       gap:8px;
       padding:10px;
-      background:#111;
+      background:var(--panel);
       border-top:1px solid var(--border);
       align-items:center;
     }
 
     .cbtn, select{
       padding:10px 12px;
-      border-radius:10px;
+      border-radius:12px;
       border:1px solid var(--border);
-      background:#202020;
-      color:#fff;
+      background:var(--panel2);
+      color:var(--text);
       cursor:pointer;
       font-size:14px;
     }
@@ -129,6 +187,28 @@
     .cbtn.active{
       background:var(--accent);
       border-color:var(--accent);
+    }
+
+    .seekbar-wrap{
+      width:100%;
+      display:grid;
+      gap:6px;
+      padding:10px 10px 0;
+      background:var(--panel);
+      border-top:1px solid var(--border);
+    }
+
+    .seek-row{
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      font-size:12px;
+      color:var(--muted);
+    }
+
+    input[type="range"]{
+      width:100%;
+      accent-color:var(--accent);
     }
 
     .side{
@@ -140,8 +220,9 @@
     .box{
       background:var(--panel);
       border:1px solid var(--border);
-      border-radius:16px;
+      border-radius:18px;
       padding:12px;
+      box-shadow:var(--shadow);
     }
 
     .box h3{
@@ -161,8 +242,8 @@
       gap:10px;
       align-items:center;
       padding:8px;
-      border-radius:12px;
-      background:#202020;
+      border-radius:14px;
+      background:var(--panel2);
       border:1px solid var(--border);
       cursor:pointer;
     }
@@ -171,7 +252,7 @@
       width:104px;
       height:60px;
       object-fit:cover;
-      border-radius:8px;
+      border-radius:10px;
       background:#000;
       flex-shrink:0;
     }
@@ -203,8 +284,8 @@
       padding:8px 10px;
       border-radius:999px;
       border:1px solid var(--border);
-      background:#202020;
-      color:#fff;
+      background:var(--panel2);
+      color:var(--text);
       cursor:pointer;
       font-size:13px;
     }
@@ -225,28 +306,34 @@
     .playlist-box input{
       width:100%;
       padding:10px 12px;
-      border-radius:10px;
+      border-radius:12px;
       border:1px solid var(--border);
-      background:#1f1f1f;
-      color:#fff;
+      background:var(--panel2);
+      color:var(--text);
       outline:none;
     }
 
     .playlist-box button{
       padding:10px 12px;
-      border-radius:10px;
+      border-radius:12px;
       border:none;
       background:var(--accent);
       color:#fff;
       cursor:pointer;
       font-weight:700;
     }
+
+    .empty{
+      color:var(--muted);
+      padding:12px 0;
+      font-size:14px;
+    }
   </style>
 </head>
 <body>
 
 <div class="topbar">
-  <div class="back" onclick="historyBack()">⬅ Back</div>
+  <div class="back-btn" onclick="historyBack()">⬅ Back</div>
   <div class="title-box">
     <div id="videoTitle" class="title">Player</div>
     <div id="videoSub" class="sub"></div>
@@ -254,53 +341,69 @@
 </div>
 
 <div class="main">
-  <div class="player-wrap">
-    <div id="player"></div>
-    <div class="tap-zone tap-left" id="tapLeft"></div>
-    <div class="tap-zone tap-right" id="tapRight"></div>
+  <div class="layout">
+    <div class="left">
+      <div class="player-wrap">
+        <div id="player"></div>
 
-    <div class="controls">
-      <button class="cbtn" id="btnPlay">Play/Pause</button>
-      <button class="cbtn" id="btnMute">Mute</button>
-      <button class="cbtn" id="btnSpeed">Hold 2x</button>
-      <button class="cbtn" id="btnPrev">Prev</button>
-      <button class="cbtn" id="btnNext">Next</button>
-      <select id="qualitySelect">
-        <option value="auto">Quality: Auto</option>
-        <option value="small">240p</option>
-        <option value="medium">360p</option>
-        <option value="large">480p</option>
-        <option value="hd720">720p</option>
-        <option value="hd1080">1080p</option>
-        <option value="highres">HighRes</option>
-      </select>
-    </div>
-  </div>
+        <div class="tap-zone tap-left" id="tapLeft"></div>
+        <div class="tap-zone tap-right" id="tapRight"></div>
 
-  <div class="side">
-    <div class="box">
-      <h3>Next up</h3>
-      <div id="nextList" class="next-list"></div>
-    </div>
+        <div id="badgeLeft" class="tap-badge badge-left">⏪ 10s</div>
+        <div id="badgeRight" class="tap-badge badge-right">⏩ 10s</div>
 
-    <div class="box">
-      <h3>Playlist</h3>
-      <div class="quality-note">
-        Save the current video to one of your local playlists.
+        <div class="seekbar-wrap">
+          <div class="seek-row">
+            <span id="currentTime">0:00</span>
+            <span id="durationTime">0:00</span>
+          </div>
+          <input id="seekBar" type="range" min="0" max="1000" value="0">
+        </div>
+
+        <div class="controls">
+          <button class="cbtn" id="btnPlay">Play/Pause</button>
+          <button class="cbtn" id="btnMute">Mute</button>
+          <button class="cbtn" id="btnSpeed">Hold 2x</button>
+          <button class="cbtn" id="btnPrev">Prev</button>
+          <button class="cbtn" id="btnNext">Next</button>
+          <select id="qualitySelect">
+            <option value="auto">Quality: Auto</option>
+            <option value="small">240p</option>
+            <option value="medium">360p</option>
+            <option value="large">480p</option>
+            <option value="hd720">720p</option>
+            <option value="hd1080">1080p</option>
+            <option value="highres">HighRes</option>
+          </select>
+        </div>
       </div>
-      <div class="playlist-box">
-        <input id="playlistName" placeholder="Playlist name">
-        <button onclick="saveCurrentToPlaylist()">Add to playlist</button>
+    </div>
+
+    <div class="side">
+      <div class="box">
+        <h3>Next up</h3>
+        <div id="nextList" class="next-list"></div>
       </div>
-      <div class="quality-note">
-        Manual quality selection is best-effort in the embed player; speed, mute, seek, and next-up controls work directly.  [oai_citation:2‡Google for Developers](https://developers.google.com/youtube/iframe_api_reference?utm_source=chatgpt.com)
+
+      <div class="box">
+        <h3>Playlist</h3>
+        <div class="quality-note">
+          Save the current video to one of your local playlists.
+        </div>
+        <div class="playlist-box">
+          <input id="playlistName" placeholder="Playlist name">
+          <button onclick="saveCurrentToPlaylist()">Add to playlist</button>
+        </div>
+        <div class="quality-note">
+          Manual quality selection is best-effort in the embed player; speed, mute, seek, and next-up controls work directly.
+        </div>
       </div>
     </div>
   </div>
 </div>
 
 <script>
-  const WORKER = "https://YOUR-WORKER-URL.workers.dev";
+  const WORKER_URL = "https://restless-brook-50e4.dkanha283.workers.dev";
 
   const params = new URLSearchParams(location.search);
   const videoId = params.get("videoId");
@@ -315,14 +418,17 @@
   let holdTimer = null;
   let lastTapLeft = 0;
   let lastTapRight = 0;
+  let progressTimer = null;
+  let apiReady = false;
+  let startRequested = false;
+
+  document.getElementById("videoTitle").textContent = title;
+  document.getElementById("videoSub").textContent = channelName ? `From ${channelName}` : "";
 
   function historyBack() {
     if (history.length > 1) history.back();
     else location.href = "index.html";
   }
-
-  document.getElementById("videoTitle").textContent = title;
-  document.getElementById("videoSub").textContent = channelName ? `From ${channelName}` : "";
 
   function getPlaylists() {
     return JSON.parse(localStorage.getItem("playlists") || "{}");
@@ -349,27 +455,51 @@
     localStorage.setItem("lastVideo", JSON.stringify(item));
   }
 
-  function fetchNextUp() {
-    if (!channelId) return Promise.resolve([]);
+  function escapeHtml(s) {
+    return String(s)
+      .replace(/&/g,"&amp;")
+      .replace(/</g,"&lt;")
+      .replace(/>/g,"&gt;")
+      .replace(/"/g,"&quot;")
+      .replace(/'/g,"&#039;");
+  }
 
-    return fetch(`${WORKER}?sections=1&channelId=${encodeURIComponent(channelId)}`)
-      .then(r => r.json())
-      .then(data => {
-        const items = [
-          ...(data.videos || []),
-          ...(data.shorts || [])
-        ].filter(v => v && v.id && v.id !== videoId);
+  function showBadge(id) {
+    const el = document.getElementById(id);
+    el.classList.add("show");
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove("show"), 450);
+  }
 
-        return items.map(v => ({
-          id: v.id,
-          title: v.title || "Video",
-          thumb: v.thumb || `https://img.youtube.com/vi/${v.id}/hqdefault.jpg`,
-          channelName: v.channelName || channelName,
-          channelId: v.channelId || channelId,
-          type: v.type || "video"
-        }));
-      })
-      .catch(() => []);
+  function formatTime(sec) {
+    sec = Math.max(0, Math.floor(sec || 0));
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${m}:${String(s).padStart(2, "0")}`;
+  }
+
+  async function fetchNextUp() {
+    if (!channelId) return [];
+
+    try {
+      const res = await fetch(`${WORKER_URL}?sections=1&channelId=${encodeURIComponent(channelId)}`);
+      const data = await res.json();
+      const items = [
+        ...(data.videos || []),
+        ...(data.shorts || [])
+      ].filter(v => v && v.id && v.id !== videoId);
+
+      return items.map(v => ({
+        id: v.id,
+        title: v.title || "Video",
+        thumb: v.thumb || `https://img.youtube.com/vi/${v.id}/hqdefault.jpg`,
+        channelName: v.channelName || channelName,
+        channelId: v.channelId || channelId,
+        type: v.type || "video"
+      }));
+    } catch {
+      return [];
+    }
   }
 
   function renderNextList() {
@@ -377,7 +507,7 @@
     box.innerHTML = "";
 
     if (!nextItems.length) {
-      box.innerHTML = `<div style="color:#aaa;padding:10px">No next-up items</div>`;
+      box.innerHTML = `<div class="empty">No next-up items</div>`;
       return;
     }
 
@@ -396,26 +526,28 @@
     });
   }
 
-  function escapeHtml(s) {
-    return String(s)
-      .replace(/&/g,"&amp;")
-      .replace(/</g,"&lt;")
-      .replace(/>/g,"&gt;")
-      .replace(/"/g,"&quot;")
-      .replace(/'/g,"&#039;");
-  }
-
   function loadItem(v, idx) {
     nextIndex = typeof idx === "number" ? idx : 0;
+
+    if (!player) return;
+
     if (v.type === "playlist" || v.playlistId) {
       player.loadPlaylist({ list: v.playlistId || v.id });
     } else {
       player.loadVideoById(v.id);
     }
+
     document.getElementById("videoTitle").textContent = v.title || "Video";
     document.getElementById("videoSub").textContent = v.channelName ? `From ${v.channelName}` : "";
     saveToHistory(v);
-    history.replaceState(null, "", `player.html?videoId=${encodeURIComponent(v.id)}&title=${encodeURIComponent(v.title || "")}&channelId=${encodeURIComponent(v.channelId || "")}&channelName=${encodeURIComponent(v.channelName || "")}`);
+
+    const qs = new URLSearchParams({
+      videoId: v.id,
+      title: v.title || "",
+      channelId: v.channelId || "",
+      channelName: v.channelName || ""
+    });
+    history.replaceState(null, "", `player.html?${qs.toString()}`);
   }
 
   function playNext() {
@@ -452,8 +584,9 @@
 
   function setTempSpeed(on) {
     if (!player) return;
-    if (on) player.setPlaybackRate(2);
-    else player.setPlaybackRate(1);
+    try {
+      player.setPlaybackRate(on ? 2 : 1);
+    } catch {}
   }
 
   function seekBy(sec) {
@@ -470,8 +603,13 @@
     else lastTapRight = now;
 
     if (now - lastTap < 300) {
-      if (side === "left") seekBy(-10);
-      else seekBy(10);
+      if (side === "left") {
+        seekBy(-10);
+        showBadge("badgeLeft");
+      } else {
+        seekBy(10);
+        showBadge("badgeRight");
+      }
     }
   }
 
@@ -485,18 +623,22 @@
     speedBtn.addEventListener("pointerdown", () => {
       clearTimeout(holdTimer);
       holdTimer = setTimeout(() => setTempSpeed(true), 150);
+      speedBtn.classList.add("active");
     });
     speedBtn.addEventListener("pointerup", () => {
       clearTimeout(holdTimer);
       setTempSpeed(false);
+      speedBtn.classList.remove("active");
     });
     speedBtn.addEventListener("pointercancel", () => {
       clearTimeout(holdTimer);
       setTempSpeed(false);
+      speedBtn.classList.remove("active");
     });
     speedBtn.addEventListener("pointerleave", () => {
       clearTimeout(holdTimer);
       setTempSpeed(false);
+      speedBtn.classList.remove("active");
     });
 
     document.getElementById("tapLeft").addEventListener("click", () => handleDoubleTap("left"));
@@ -506,13 +648,42 @@
       if (!player) return;
       try {
         player.setPlaybackQuality(e.target.value);
-      } catch (_) {}
+      } catch {}
+    });
+
+    document.getElementById("seekBar").addEventListener("input", (e) => {
+      if (!player || !player.getDuration) return;
+      const dur = player.getDuration() || 0;
+      const value = Number(e.target.value || 0) / 1000;
+      player.seekTo(dur * value, true);
     });
   }
 
-  function onYouTubeIframeAPIReady() {
+  function updateProgress() {
+    if (!player || typeof player.getCurrentTime !== "function" || typeof player.getDuration !== "function") return;
+
+    const cur = player.getCurrentTime() || 0;
+    const dur = player.getDuration() || 0;
+
+    document.getElementById("currentTime").textContent = formatTime(cur);
+    document.getElementById("durationTime").textContent = formatTime(dur);
+
+    const bar = document.getElementById("seekBar");
+    if (dur > 0) {
+      const val = Math.floor((cur / dur) * 1000);
+      if (document.activeElement !== bar) bar.value = String(val);
+    }
+  }
+
+  async function initPlayer() {
+    if (player) return;
+
+    const initial = playlistId
+      ? { listType: "playlist", list: playlistId }
+      : { videoId: videoId || "" };
+
     player = new YT.Player("player", {
-      videoId: playlistId ? undefined : videoId,
+      ...initial,
       playerVars: {
         rel: 0,
         modestbranding: 1,
@@ -526,9 +697,11 @@
           attachEvents();
           updateMuteLabel();
 
-          if (playlistId) {
-            player.loadPlaylist({ list: playlistId });
-          }
+          try {
+            if (playlistId) {
+              player.loadPlaylist({ list: playlistId });
+            }
+          } catch {}
 
           nextItems = await fetchNextUp();
           renderNextList();
@@ -541,17 +714,36 @@
             type: playlistId ? "playlist" : "video"
           };
           saveToHistory(current);
+
+          clearInterval(progressTimer);
+          progressTimer = setInterval(updateProgress, 500);
         },
         onStateChange: (ev) => {
           if (ev.data === YT.PlayerState.ENDED) {
             playNext();
+          }
+          if (ev.data === YT.PlayerState.PLAYING) {
+            updateMuteLabel();
           }
         }
       }
     });
   }
 
-  window.onYouTubeIframeAPIReady = onYouTubeIframeAPIReady;
+  window.onYouTubeIframeAPIReady = async function () {
+    apiReady = true;
+    await initPlayer();
+  };
+
+  function ensureApi() {
+    if (window.YT && window.YT.Player && apiReady) return;
+    if (!document.getElementById("yt-api-loader")) {
+      const s = document.createElement("script");
+      s.id = "yt-api-loader";
+      s.src = "https://www.youtube.com/iframe_api";
+      document.head.appendChild(s);
+    }
+  }
 
   function saveCurrentToPlaylist() {
     if (!videoId) return;
@@ -583,9 +775,10 @@
     }
   }
 
-  // expose for button click
   window.saveCurrentToPlaylist = saveCurrentToPlaylist;
   window.historyBack = historyBack;
+
+  ensureApi();
 </script>
 </body>
 </html>
